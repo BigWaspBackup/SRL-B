@@ -1325,8 +1325,10 @@ begin
   cleanMinimap.DrawTransparent(520, 10, bitmap);
   cleanMinimap.Free();
 
+  {$IFNDEF SIMBAHEADLESS}
   DisplayDebugImgWindow(bitmap.getWidth(), bitmap.getHeight());
   DrawBitmapDebugImg(bitmap);
+  {$ENDIF}
 
   bitmap.Free();
 

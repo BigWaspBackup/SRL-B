@@ -286,7 +286,8 @@ begin
   selected := Self.GetSelectedSlot();
   if selected = slot then Exit(True);
 
-  if selected > -1 then Mouse.Click(Self.GetSlotBox(selected), MOUSE_LEFT);
+  if (selected > -1) and (slot > -1) then
+    Mouse.Click(Self.GetSlotBox(selected), MOUSE_LEFT);
 
   if slot > -1 then
   begin
@@ -296,7 +297,7 @@ begin
     else if not ChooseOption.Select('Use') then
       Exit(False);
   end
-  else
+  else if selected > -1 then
     Mouse.Click(Self.GetSlotBox(selected), MOUSE_LEFT);
 
   Result := skipConfirmation or WaitUntil(Self.GetSelectedSlot() = slot, 50, SRL.TruncatedGauss(1000, 2000));

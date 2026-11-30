@@ -1,3 +1,12 @@
+## [8.5.10](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.9...v8.5.10) (2026-11-30)
+
+
+### Bug Fixes
+
+* Farm run fixes for running out of seeds ([1fb56b6](https://github.com/BigWaspBackup/SRL-B/commit/1fb56b614f830b7c7e32f2658c3fcfea689347cd))
+
+
+
 ## [8.5.9](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.8...v8.5.9) (2026-11-28)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Updated assets for latest game update ([4e7abe4](https://github.com/BigWaspBackup/SRL-B/commit/4e7abe473f7e1913359e32aba72af4bda24ad179))
-
-
-
-## [8.5.5](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.4...v8.5.5) (2026-11-24)
-
-
-### Bug Fixes
-
-* Bump ([03799d9](https://github.com/BigWaspBackup/SRL-B/commit/03799d9abeff3509928a76d84b62d7b4502d54b7))
 
 
 

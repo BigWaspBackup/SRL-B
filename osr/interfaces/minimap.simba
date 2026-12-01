@@ -216,6 +216,56 @@ begin
   end;
 end;
 
+function TRSMinimap._CompassSample(out dots, clusters: Int32): Boolean;
+var
+  dotpts: TPointArray;
+  g: T2DPointArray;
+  orb: TCircle;
+begin
+  dots := 0;
+  clusters := 0;
+  orb := Self.Orbs[ERSMinimapOrb.COMPASS];
+
+  if not SRL.FindColors(dotpts, CTS1(2565532, 50), orb.Bounds()) then
+    Exit(False);
+
+  dots := Length(dotpts);
+  FilterPointsDist(dotpts, 12, orb.Radius, orb.X, orb.Y);
+  g := dotpts.Cluster(4);
+  clusters := Length(g);
+  Result := clusters >= 3;
+end;
+
+function TRSMinimap._SaveCompassShot(): String;
+var
+  shot: TBox;
+  bmp: TMufasaBitmap;
+  dir: String;
+begin
+  Result := '';
+
+  try
+    dir := AppPath + 'Data' + DirectorySeparator + 'compass-debug' + DirectorySeparator;
+    if not ForceDirectories(dir) then
+      Exit;
+
+    shot := Self.Orbs[ERSMinimapOrb.COMPASS].Bounds().Expand(30, GetClientBounds());
+    if (shot.X2 <= shot.X1) or (shot.Y2 <= shot.Y1) then
+      Exit;
+
+    bmp := GetMufasaBitmap(BitmapFromClient(shot));
+    try
+      Result := dir + 'compass-' + ToStr(GetTickCount()) + '.png';
+      if not bmp.SaveToFile(Result) then
+        Result := '';
+    finally
+      bmp.Free();
+    end;
+  except
+    Result := '';
+  end;
+end;
+
 (*
 ## Minimap.SetCompassAngle
 ```pascal
@@ -236,14 +286,16 @@ const
   DEG_PER_PIXEL = 2.83;
 var
   Available: TBox;
-  Remaining: Int32;
-  LeftToRight: Boolean;
-  Destination: TPoint;
-  MousePosition: TPoint;
-  Pixels: Int32;
+  Remaining, Pixels, Drags, Moved, FirstMoved: Int32;
+  LeftToRight, Held, ReadableStart, ReadableNow: Boolean;
+  DestInside, MiddleDown, ShortWindow: Boolean;
+  Destination, MousePosition, FromPos, AfterPos: TPoint;
   T: UInt64;
   CustomMouse: TMouse;
-  Held: Boolean;
+  AngleStart, AngleAfter, AngleNow: Double;
+  DotsStart, ClustersStart, DotsNow, ClustersNow: Int32;
+  Why, Shot, ClientName, ModeName: String;
+  Orb: TCircle;
 begin
   CustomMouse := Mouse;
   CustomMouse.MissChance := 0;
@@ -255,7 +307,13 @@ begin
 
   Available := GetClientBounds().Expand(-10);
   degrees := FixD(degrees);
-  Remaining := Round(SRL.DeltaAngle(Self.GetCompassAngle(), degrees));
+  AngleStart := Self.GetCompassAngle();
+  ReadableStart := Self._CompassSample(DotsStart, ClustersStart);
+  AngleAfter := AngleStart;
+  Remaining := Round(SRL.DeltaAngle(AngleStart, degrees));
+  FromPos := CustomMouse.Position();
+  AfterPos := FromPos;
+  Destination := FromPos;
 
   T := GetTickCount() + Round(SRL.TruncatedGauss(6000, 8000));
 
@@ -264,12 +322,83 @@ begin
     begin
       if (GetTickCount() > T) then
       begin
-        Self.DebugLn('SetCompassAngle timed out.');
+        AngleNow := Self.GetCompassAngle();
+        ReadableNow := Self._CompassSample(DotsNow, ClustersNow);
+        Moved := Round(Abs(SRL.DeltaAngle(AngleStart, AngleNow)));
+        FirstMoved := Round(Abs(SRL.DeltaAngle(AngleStart, AngleAfter)));
+
+        if not ReadableNow then
+          Why := 'compass not readable'
+        else if Drags = 0 then
+          Why := 'no drag before timeout'
+        else if not MiddleDown then
+          Why := 'middle button was not held'
+        else if (Moved <= 2) and (FirstMoved <= 2) then
+          Why := 'angle did not move'
+        else if Moved <= 2 then
+          Why := 'angle moved then returned'
+        else
+          Why := 'angle moved but missed accuracy';
+
+        case RSClient.Client of
+          ERSClient.RUNELITE: ClientName := 'runelite';
+          ERSClient.OFFICIAL: ClientName := 'official';
+          ERSClient.LEGACY: ClientName := 'legacy';
+        else
+          ClientName := 'unknown';
+        end;
+
+        case RSClient.Mode of
+          ERSClientMode.FIXED: ModeName := 'fixed';
+          ERSClientMode.RESIZABLE_CLASSIC: ModeName := 'resizable-classic';
+          ERSClientMode.RESIZABLE_MODERN: ModeName := 'resizable-modern';
+        else
+          ModeName := 'unknown';
+        end;
+
+        Orb := Self.Orbs[ERSMinimapOrb.COMPASS];
+
+        Self.DebugLn('SetCompassAngle timed out: ' + Why);
+        Self.DebugLn(
+          'start=' + ToStr(Round(AngleStart)) +
+          ' afterFirst=' + ToStr(Round(AngleAfter)) +
+          ' now=' + ToStr(Round(AngleNow)) +
+          ' target=' + ToStr(Round(degrees)) +
+          ' accuracy=' + ToStr(Round(accuracy)) +
+          ' moved=' + ToStr(Moved) +
+          ' drags=' + ToStr(Drags)
+        );
+        Self.DebugLn(
+          'dots=' + ToStr(DotsStart) + '->' + ToStr(DotsNow) +
+          ' clusters=' + ToStr(ClustersStart) + '->' + ToStr(ClustersNow) +
+          ' readable=' + BoolToStr(ReadableStart, 'yes', 'no') + '->' + BoolToStr(ReadableNow, 'yes', 'no')
+        );
+        Self.DebugLn(
+          'client=' + ClientName +
+          ' mode=' + ModeName +
+          ' window=' + ToStr(RSClient.Width) + 'x' + ToStr(RSClient.Height) +
+          ' bounds=' + ToStr(Available.X1) + ',' + ToStr(Available.Y1) + ',' + ToStr(Available.X2) + ',' + ToStr(Available.Y2) +
+          ' orb=' + ToStr(Orb.X) + ',' + ToStr(Orb.Y) + ' r=' + ToStr(Orb.Radius)
+        );
+        Self.DebugLn(
+          'mouse=' + ToStr(FromPos) + '->' + ToStr(AfterPos) +
+          ' dest=' + ToStr(Destination) +
+          ' destInside=' + BoolToStr(DestInside, 'yes', 'no') +
+          ' middleDown=' + BoolToStr(MiddleDown, 'yes', 'no') +
+          ' pixels=' + ToStr(Pixels) +
+          ' shortWindow=' + BoolToStr(ShortWindow, 'yes', 'no')
+        );
+
+        Shot := Self._SaveCompassShot();
+        if Shot <> '' then
+          Self.DebugLn('compass image ' + Shot);
 
         if not RSClient.IsLoggedIn() then
           Login.LoginPlayer()
-        else
-          Self.DebugLn('Make sure the setting "Middle mouse button controls the camera" is enabled in the game settings.');
+        else if Why = 'middle button was not held' then
+          Self.DebugLn('The middle button did not stay down.')
+        else if Why = 'angle did not move' then
+          Self.DebugLn('The compass was read and the button was held, but the camera did not yaw. Check "Middle mouse button controls the camera".');
 
         Exit;
       end;
@@ -289,6 +418,11 @@ begin
         end;
 
         Destination.X := MousePosition.X + Pixels;
+        if (not ShortWindow) and (MousePosition.Y + 100 > Available.Y2) then
+        begin
+          ShortWindow := True;
+          Self.DebugLn('SetCompassAngle drag Y starts below the client. Mouse=' + ToStr(MousePosition) + ' clientBottom=' + ToStr(Available.Y2));
+        end;
         Destination.Y := Random(MousePosition.Y + 100, Available.Y2);
       end
       else
@@ -301,18 +435,37 @@ begin
         end;
 
         Destination.X := MousePosition.X - Pixels;
+        if (not ShortWindow) and (MousePosition.Y + 200 > Available.Y2) then
+        begin
+          ShortWindow := True;
+          Self.DebugLn('SetCompassAngle drag Y starts below the client. Mouse=' + ToStr(MousePosition) + ' clientBottom=' + ToStr(Available.Y2));
+        end;
         Destination.Y := Random(MousePosition.Y + 200, Available.Y2);
+      end;
+
+      if Drags = 0 then
+      begin
+        FromPos := MousePosition;
+        DestInside := Available.Contains(Destination);
       end;
 
       CustomMouse.Hold(MOUSE_MIDDLE);
       Held := True;
+      if Drags = 0 then
+        MiddleDown := IsMouseButtonDown(MOUSE_MIDDLE);
       CustomMouse.Move(Destination);
+      if Drags = 0 then
+        AfterPos := CustomMouse.Position();
       CustomMouse.Release(MOUSE_MIDDLE);
       Held := False;
 
       Wait(100, 1000, wdLeft);
 
-      Remaining := Round(SRL.DeltaAngle(Self.GetCompassAngle(), degrees));
+      AngleNow := Self.GetCompassAngle();
+      if Drags = 0 then
+        AngleAfter := AngleNow;
+      Inc(Drags);
+      Remaining := Round(SRL.DeltaAngle(AngleNow, degrees));
     end;
   finally
     if Held then

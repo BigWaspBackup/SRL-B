@@ -1,3 +1,12 @@
+## [8.5.11](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.10...v8.5.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* Added debugging on mouse rotating timing out on some PC's ([c62ca1c](https://github.com/BigWaspBackup/SRL-B/commit/c62ca1ca6355180dd5d0488330663e65acc21360))
+
+
+
 ## [8.5.10](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.9...v8.5.10) (2026-11-30)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Webgraph fixes for Ardy and a few misc locations ([54a7ae6](https://github.com/BigWaspBackup/SRL-B/commit/54a7ae6f3c57898e4835b293cb2aa25d93b0e37a))
-
-
-
-## [8.5.6](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.5...v8.5.6) (2026-11-26)
-
-
-### Bug Fixes
-
-* Updated assets for latest game update ([4e7abe4](https://github.com/BigWaspBackup/SRL-B/commit/4e7abe473f7e1913359e32aba72af4bda24ad179))
 
 
 

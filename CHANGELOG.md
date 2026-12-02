@@ -1,3 +1,12 @@
+## [8.5.12](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.11...v8.5.12) (2026-12-02)
+
+
+### Bug Fixes
+
+* MM2MS Projection fix ([eb77027](https://github.com/BigWaspBackup/SRL-B/commit/eb77027e837dbbc94e654927dce7215bc0cb34d8))
+
+
+
 ## [8.5.11](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.10...v8.5.11) (2026-12-01)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * More walking improvements ([d964818](https://github.com/BigWaspBackup/SRL-B/commit/d9648188d0b81591d5eb4e8a3c6fc10a26bb4297))
-
-
-
-## [8.5.7](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.6...v8.5.7) (2026-11-27)
-
-
-### Bug Fixes
-
-* Webgraph fixes for Ardy and a few misc locations ([54a7ae6](https://github.com/BigWaspBackup/SRL-B/commit/54a7ae6f3c57898e4835b293cb2aa25d93b0e37a))
 
 
 

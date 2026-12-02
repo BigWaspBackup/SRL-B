@@ -1,3 +1,12 @@
+## [8.5.13](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.12...v8.5.13) (2026-12-02)
+
+
+### Bug Fixes
+
+* Prevent crashing when building on a blank map ([996e870](https://github.com/BigWaspBackup/SRL-B/commit/996e870923e785f35bd1c5f8f3f2395e5563e8d1))
+
+
+
 ## [8.5.12](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.11...v8.5.12) (2026-12-02)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Added Debug for walker ([70d9134](https://github.com/BigWaspBackup/SRL-B/commit/70d9134ed238e6b6a9e7fd0e8f9642452f960f55))
-
-
-
-## [8.5.8](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.7...v8.5.8) (2026-11-27)
-
-
-### Bug Fixes
-
-* More walking improvements ([d964818](https://github.com/BigWaspBackup/SRL-B/commit/d9648188d0b81591d5eb4e8a3c6fc10a26bb4297))
 
 
 

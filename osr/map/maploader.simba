@@ -105,6 +105,97 @@ begin
   Self.Cache := cache;
 end;
 
+function TRSChunkLoader.ArchiveSize(path: String): Int32;
+var
+  handle: Int32;
+begin
+  Result := -1;
+  if not FileExists(path) then
+    Exit;
+
+  handle := OpenFile(path, True);
+  if handle < 0 then
+    Exit;
+
+  Result := FileSize(handle);
+  CloseFile(handle);
+end;
+
+(*
+A `.missing` file remembers that this chunk was not in the archive.
+Its contents are the archive size, so replacing the zip retries the extract.
+*)
+function TRSChunkLoader.MissingMapIsCurrent(cachename, zipPath: String): Boolean;
+begin
+  Result := False;
+  if not FileExists(cachename + '.missing') then
+    Exit;
+
+  if ReadFileContents(cachename + '.missing').Trim() = ToStr(Self.ArchiveSize(zipPath)) then
+    Exit(True);
+
+  DeleteFile(cachename + '.missing');
+end;
+
+procedure TRSChunkLoader.MarkMapMissing(cachename, zipPath: String);
+begin
+  WriteFileContents(cachename + '.missing', ToStr(Self.ArchiveSize(zipPath)), False);
+end;
+
+function TRSChunkLoader.CollisionHasWalkable(map: TMufasaBitmap): Boolean;
+var
+  tpa: TPointArray;
+begin
+  map.FindColors(tpa, $FFFFFF);
+  if tpa <> [] then
+    Exit(True);
+
+  map.FindColors(tpa, $333333);
+  if tpa <> [] then
+    Exit(True);
+
+  map.FindColors(tpa, $FF);
+  Result := tpa <> [];
+end;
+
+(*
+Drops collision bmps that were never extracted from a real png, then loads the
+region again. A verified black chunk is left alone. Returns True when the bitmap
+was replaced.
+*)
+function TRSChunkLoader.RebuildCollision(start, finish: TPoint; plane: UInt32; var map: TMufasaBitmap): Boolean;
+var
+  chunk: TPoint;
+  chunks: TPointArray;
+  path: String;
+  fresh: TMufasaBitmap;
+begin
+  chunks := TRSChunkLoader.GetChunks(start, finish);
+  for chunk in chunks do
+  begin
+    path := Self.Cache + 'collision' + DirectorySeparator + ToStr(plane) + '-' +
+            ToStr(chunk.X) + '-' + ToStr(chunk.Y);
+
+    if not FileExists(path + '.bmp') then
+      Continue;
+    if FileExists(path + '.verified') then
+      Continue;
+
+    DeleteFile(path + '.bmp');
+    Result := True;
+  end;
+
+  if not Result then
+    Exit;
+
+  Self.DebugLn('Rebuilding collision ' + ToStr(start.X) + '-' + ToStr(start.Y) + '_' +
+               ToStr(finish.X) + '-' + ToStr(finish.Y) + ' plane ' + ToStr(plane) + '.');
+
+  fresh := Self.GetMap(start, finish, plane, ERSMap.COLLISION);
+  map.Free();
+  map := fresh;
+end;
+
 (*
 ## TRSChunkLoader.GetBitmap
 ```pascal
@@ -115,6 +206,7 @@ Returns a chunk bitmap.
 If possible, it will be loaded from a cached .bmp file.
 If no cache file exists, the .png file is unzipped, loaded and saved as a .bmp for future uses.
 The files are cached as .bmp because .bmp is a raw format and simba loads them much faster that way.
+A chunk missing from the archive is returned blank and is not saved as a .bmp, so a bad extract cannot be reused as real map data.
 ```{note}
 This are internal methods. Don't use them if you don't know what you are doing.
 ```
@@ -122,7 +214,7 @@ This are internal methods. Don't use them if you don't know what you are doing.
 function TRSChunkLoader.GetBitmap(chunk: String; plane: UInt32; map: ERSMap): TMufasaBitmap;
 var
   cacheroot, cachename, zipFile, zipPath: String;
-  created: Boolean;
+  side: Int32;
 begin
   Result.Init();
 
@@ -148,36 +240,81 @@ begin
 
   cachename := cacheroot + ToStr(plane) + '-' + chunk;
   zipFile := ToStr(plane) + '-' + chunk + '.png';
+  side := RSTranslator.Map.ChunkSide;
 
   Result.SetName(cachename);
 
-  if not FileExists(cachename + '.bmp') then
+  if FileExists(cachename + '.bmp') then
   begin
-    Self.DebugLn('Caching ' + chunk + ' ' + ToStr(map) + ' this can take ~10 seconds.');
-
-    if not FileExists(cachename + '.png') then
-    begin
-      if not ForceDirectories(ExtractFilePath(cachename + '.png')) then
-      begin
-        Result.Free();
-        Self.Fatal('Failed to create TRSMapLoader cache directories.');
-      end;
-
-      if not UnZipOneFile(zipPath, zipFile, cacheroot) then
-      begin
-        created := True;
-        Result.SetSize(RSTranslator.Map.ChunkSide, RSTranslator.Map.ChunkSide);
-      end;
+    try
+      Result.LoadFromFile(cachename + '.bmp');
+    except
+      Self.DebugLn('Map cache failed to load, rebuilding ' + chunk + ' ' + ToStr(map) + '.');
+      Result.Free();
+      Result.Init();
+      DeleteFile(cachename + '.bmp');
     end;
 
-    if not created then
-      Result.LoadFromFile(cachename + '.png');
-    Result.SaveToFile(cachename + '.bmp');
-    DeleteFile(cachename + '.png');
+    if (Result.GetWidth() = side) and (Result.GetHeight() = side) then
+      Exit;
+
+    if FileExists(cachename + '.bmp') then
+    begin
+      Self.DebugLn('Dropped invalid map cache for ' + chunk + ' ' + ToStr(map) + '.');
+      DeleteFile(cachename + '.bmp');
+    end;
+  end;
+
+  if Self.MissingMapIsCurrent(cachename, zipPath) then
+  begin
+    Result.SetSize(side, side);
     Exit;
   end;
 
-  Result.LoadFromFile(cachename + '.bmp');
+  Self.DebugLn('Caching ' + chunk + ' ' + ToStr(map) + ' this can take ~10 seconds.');
+
+  if not ForceDirectories(ExtractFilePath(cachename + '.png')) then
+  begin
+    Result.Free();
+    Self.Fatal('Failed to create TRSMapLoader cache directories.');
+  end;
+
+  if not FileExists(cachename + '.png') then
+    if not UnZipOneFile(zipPath, zipFile, cacheroot) then
+    begin
+      Self.DebugLn('Map file missing from archive: ' + zipFile);
+      Self.MarkMapMissing(cachename, zipPath);
+      Result.SetSize(side, side);
+      Exit;
+    end;
+
+  try
+    Result.LoadFromFile(cachename + '.png');
+  except
+    Self.DebugLn('Failed to load ' + zipFile + '.');
+    Result.Free();
+    Result.Init();
+    DeleteFile(cachename + '.png');
+    Self.MarkMapMissing(cachename, zipPath);
+    Result.SetSize(side, side);
+    Exit;
+  end;
+
+  if (Result.GetWidth() <> side) or (Result.GetHeight() <> side) then
+  begin
+    Self.DebugLn('Map file has unexpected size: ' + zipFile);
+    DeleteFile(cachename + '.png');
+    Self.MarkMapMissing(cachename, zipPath);
+    Result.Free();
+    Result.Init();
+    Result.SetSize(side, side);
+    Exit;
+  end;
+
+  Result.SaveToFile(cachename + '.bmp');
+  DeleteFile(cachename + '.png');
+  if map = ERSMap.COLLISION then
+    WriteFileContents(cachename + '.verified', '', False);
 end;
 
 function TRSChunkLoader.GetBitmap(chunk: TPoint; plane: UInt32; map: ERSMap): TMufasaBitmap; overload;
@@ -402,7 +539,7 @@ var
   a, b, i, j, n, len, hi, divider, nonSepDoors: Int32;
   atpa, parts: T2DPointArray;
   skeleton, nodes, tpa, doorsInTpa, doorNodes: TPointArray;
-  bounds: TBox;
+  bounds, nodeBounds: TBox;
   p, q: TPoint;
   nodesTree, skeletonTree: TSlackTree;
   jInRange, nInRange: Boolean;
@@ -482,7 +619,16 @@ begin
       for tpa in tpa.Cluster(1) do nodes += MiddleTPA(tpa);
     end;
 
-    SetLength(connectionMap, bounds.X2, bounds.Y2);
+    //TSlackTree.Init writes its first node before checking the length.
+    if nodes = [] then
+    begin
+      Result.Nodes += atpa[i].Median();
+      Continue;
+    end;
+
+    nodeBounds := bounds;
+    connectionMap := [];
+    SetLength(connectionMap, nodeBounds.X2 + 1, nodeBounds.Y2 + 1);
 
     skeletonTree.Init(skeleton);
     nodesTree.Init(nodes);
@@ -494,6 +640,9 @@ begin
       for q in tpa do
       begin
         if Max(Abs(p.X - q.X), Abs(p.Y - q.Y)) > GENERATED_GRAPH.Spacing * 2 then
+          Continue;
+
+        if (q.X < 0) or (q.Y < 0) or (q.X > nodeBounds.X2) or (q.Y > nodeBounds.Y2) then
           Continue;
 
         if GENERATED_GRAPH.WallCrossings and not map.ColorsInLineEx(p, q, [$0, $333333, $FF]) then
@@ -536,6 +685,9 @@ begin
     begin
       p := nodesTree.Data[j].split;
       Result.Nodes[j+len] := p;
+      if (p.X < 0) or (p.Y < 0) or (p.X > nodeBounds.X2) or (p.Y > nodeBounds.Y2) then
+        Continue;
+
       for n in connectionMap[p.X, p.Y] do
       begin
         q := nodesTree.Data[n].split;
@@ -554,45 +706,48 @@ begin
   SetLength(Result.Paths, Length(Result.Nodes));
   SetLength(Result.Names, Length(Result.Nodes));
 
-  //Connect doornodes to nearest node
-  nodes := Copy(Result.Nodes);
-  nodesTree.Init(nodes);
-
-  len := Length(Result.Nodes);
-
-  for i := 0 to High(atpa) do
+  //Connect doornodes to nearest node. An empty node list crashes TSlackTree.Init.
+  if Result.Nodes <> [] then
   begin
-    doorsInTpa := atpa[i].Intersection(doorNodes);
+    nodes := Copy(Result.Nodes);
+    nodesTree.Init(nodes);
 
-    for j := 0 to High(doorsInTpa) do
+    len := Length(Result.Nodes);
+
+    for i := 0 to High(atpa) do
     begin
-      for p in nodesTree.KNearest(doorsInTpa[j], 20) do
+      doorsInTpa := atpa[i].Intersection(doorNodes);
+
+      for j := 0 to High(doorsInTpa) do
       begin
-        if atpa[i].Contains(p) then
+        for p in nodesTree.KNearest(doorsInTpa[j], 20) do
         begin
-          n := Result.Nodes.Find(p);
-          Result.Nodes += doorsInTpa[j];
-          SetLength(result.Paths, Length(Result.Nodes));
-          Result.Paths[n] += High(Result.Nodes);
-          Result.Paths[High(Result.Nodes)] += n;
-          Break;
+          if atpa[i].Contains(p) then
+          begin
+            n := Result.Nodes.Find(p);
+            Result.Nodes += doorsInTpa[j];
+            SetLength(result.Paths, Length(Result.Nodes));
+            Result.Paths[n] += High(Result.Nodes);
+            Result.Paths[High(Result.Nodes)] += n;
+            Break;
+          end;
         end;
+
+        if not Result.Nodes.Contains(doorsInTpa[j]) then
+          Result.Nodes += doorsInTpa[j];
       end;
-
-      if not Result.Nodes.Contains(doorsInTpa[j]) then
-        Result.Nodes += doorsInTpa[j];
     end;
-  end;
 
-  nodesTree.Free();
+    nodesTree.Free();
 
-  nodes := Copy(Result.Nodes, len, Length(Result.Nodes)-len);
-  for n := 0 to high(doorNodes) do
-  begin
-    i := nodes.Find(doorNodes[n]);
-    j := nodes.Find(doorNodes[doorPaths[n][0]]);
-    if (i < 0) or (j < 0) then Continue;
-    Result.Paths[len + i] += len + j;
+    nodes := Copy(Result.Nodes, len, Length(Result.Nodes)-len);
+    for n := 0 to high(doorNodes) do
+    begin
+      i := nodes.Find(doorNodes[n]);
+      j := nodes.Find(doorNodes[doorPaths[n][0]]);
+      if (i < 0) or (j < 0) then Continue;
+      Result.Paths[len + i] += len + j;
+    end;
   end;
 
   SetLength(Result.Paths, Length(Result.Nodes));
@@ -613,25 +768,50 @@ end;
 (*
 ## TRSChunkLoader.GetGraph
 ```pascal
-function TRSChunkLoader.GetGraph(name: String; plane: UInt32; map: TMufasaBitmap): TWebGraphV2;
+function TRSChunkLoader.GetGraph(name: String; plane: UInt32; var map: TMufasaBitmap): TWebGraphV2;
 ```
 Returns a TWebGraphV2 for the given `map`.
 If the graph is already cached we load it from cache, otherwise we build it and save it into cache.
+A collision map with no walkable tiles is rebuilt from the archive once. If it is still empty, no graph is cached.
 ```{note}
 This is an internal method. Don't use it if you don't know what you are doing.
 ```
 *)
-function TRSChunkLoader.GetGraph(name: String; plane: UInt32; map: TMufasaBitmap): TWebGraphV2;
+function TRSChunkLoader.GetGraph(name: String; plane: UInt32; var map: TMufasaBitmap): TWebGraphV2;
 var
   cacheroot, cachename: String;
   json: TJSONObject;
   t: UInt64;
+  start, finish: TPoint;
+  parts, a, b: TStringArray;
 begin
   cacheroot := Self.Cache + 'graphs' + DirectorySeparator;
   cachename := cacheroot + ToStr(plane) + DirectorySeparator + name + '-' + GENERATED_GRAPH.Hash();
 
   if not FileExists(cachename + '.json') then
   begin
+    if not Self.CollisionHasWalkable(map) then
+    begin
+      parts := name.Split('_');
+      if Length(parts) = 2 then
+      begin
+        a := parts[0].Split('-');
+        b := parts[1].Split('-');
+        if (Length(a) = 2) and (Length(b) = 2) then
+        begin
+          start := [StrToInt(a[0]), StrToInt(a[1])];
+          finish := [StrToInt(b[0]), StrToInt(b[1])];
+          Self.RebuildCollision(start, finish, plane, map);
+        end;
+      end;
+    end;
+
+    if not Self.CollisionHasWalkable(map) then
+    begin
+      Self.DebugLn('Skipping webgraph for ' + name + '. Collision data has no walkable tiles.');
+      Exit;
+    end;
+
     Self.DebugLn('Caching ' + name + ' webgraph, this will take a minute.');
 
     if not ForceDirectories(cacheroot + ToStr(plane) + DirectorySeparator) then
@@ -640,6 +820,12 @@ begin
     t := GetTickCount();
     Result := Self.BuildGraph(name, map);
     Self.DebugLn('Took ' + ToStr((GetTickCount()-t) div 1000) + ' seconds to generate webgraph.');
+
+    if Length(Result.Nodes) = 0 then
+    begin
+      Self.DebugLn('Webgraph for ' + name + ' produced no nodes. Not caching.');
+      Exit;
+    end;
     try
       json.Init();
 
@@ -1203,7 +1389,7 @@ begin
 end;
 
 
-function TRSMapLoader.SetupGraph(name: String; idx, plane, padding: Int32; cbitmap: TMufasaBitmap): TWebGraphV2;
+function TRSMapLoader.SetupGraph(name: String; idx, plane, padding: Int32; var cbitmap: TMufasaBitmap): TWebGraphV2;
 var
   gray, white, merged, graySubset: TPointArray;
   whiteClusters, grayClusters, mergedClusters: T2DPointArray;

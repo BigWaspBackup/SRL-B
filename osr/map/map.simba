@@ -659,6 +659,7 @@ WriteLn rsw.GetHeight();
 function TRSMap.Height(p: TPoint = [-1,-1]; global: Boolean): Single; overload;
 var
   pt: TPoint;
+  samples: Int32;
 begin
   if Self.DisableHeightmap or not Assigned(Self.Loader.Heightmap) then
     Exit;
@@ -670,17 +671,18 @@ begin
   end;
 
   if global then
-    p := Self.Loader.GetLocal(Self.RegionIndex, p);
+    p := Self.Loader.GetLocal(p);
 
   for pt in [p, p.Offset(0,1), p.Offset(1,0), p.Offset(1,1)] do
   begin
-    if Self.Loader.Heightmap.Bounds().Contains(p) then
-      Result += RSTranslator.Color2Height(Self.Loader.Heightmap.GetPixel(pt))
-    else
-      Result += RSTranslator.Color2Height(Self.Loader.Heightmap.GetPixel(p));
+    if not Self.Loader.Heightmap.Bounds().Contains(pt) then
+      Continue;
+    Result += RSTranslator.Color2Height(Self.Loader.Heightmap.GetPixel(pt));
+    Inc(samples);
   end;
 
-  Result := Result/4;
+  if samples > 0 then
+    Result := Result / samples;
 end;
 
 function TRSMap.Height(p: TPoint = [-1,-1]): Single;
@@ -697,9 +699,14 @@ begin
 
   if global then
   begin
-    p := Self.Loader.GetLocal(Self.RegionIndex, p);
-    q := Self.Loader.GetLocal(Self.RegionIndex, q);
+    p := Self.Loader.GetLocal(p);
+    q := Self.Loader.GetLocal(q);
   end;
+
+  if not Self.Loader.Heightmap.Bounds().Contains(p) then
+    Exit;
+  if not Self.Loader.Heightmap.Bounds().Contains(q) then
+    Exit;
 
   c1 := Self.Loader.Heightmap.GetPixel(p);
   c2 := Self.Loader.Heightmap.GetPixel(q);

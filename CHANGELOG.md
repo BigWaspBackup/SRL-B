@@ -1,3 +1,12 @@
+## [8.5.14](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.13...v8.5.14) (2026-12-03)
+
+
+### Bug Fixes
+
+* Fixes to GetTileMS ([18cc635](https://github.com/BigWaspBackup/SRL-B/commit/18cc63578b8d698b447cde7b7af23e6deca7ba03))
+
+
+
 ## [8.5.13](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.12...v8.5.13) (2026-12-02)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Farm run fixes for running out of seeds ([1fb56b6](https://github.com/BigWaspBackup/SRL-B/commit/1fb56b614f830b7c7e32f2658c3fcfea689347cd))
-
-
-
-## [8.5.9](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.8...v8.5.9) (2026-11-28)
-
-
-### Bug Fixes
-
-* Added Debug for walker ([70d9134](https://github.com/BigWaspBackup/SRL-B/commit/70d9134ed238e6b6a9e7fd0e8f9642452f960f55))
 
 
 

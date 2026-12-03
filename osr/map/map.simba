@@ -817,6 +817,7 @@ function TRSMap.GetTileMS(playerPoint, mapPoint: TPoint; height: Double = 0; off
 function TRSMap.GetTileMS(mapPoint: TPoint; height,  offset: Vector2 = [0,0]): TRectangle; overload;
 ```
 Returns a tile on the mainscreen with the help of TRSMap and MM2MS.
+The height map difference between the player and the tile is added to `height`.
 
 Example:
 ```pascal
@@ -827,13 +828,15 @@ function TRSMap.GetTileMS(playerPoint, mapPoint: TPoint; height: Double = 0; off
 var
   radians: Double;
   mapVec: Vector3;
+  diff: Single;
 begin
   radians := Minimap.GetCompassAngle(False);
+  diff := -(Self.Height(playerPoint) - Self.Height(mapPoint));
 
   mapPoint := Minimap.Center + (mapPoint - playerPoint);
   mapVec := Vec3(mapPoint.X,mapPoint.Y).RotateXY(radians, Minimap.Center.X, Minimap.Center.Y);
 
-  Result := Minimap.VectorToMSRect(Vec3(mapVec.x - offset.X, mapVec.y - offset.Y, height), 1, 1, radians);
+  Result := Minimap.VectorToMSRect(Vec3(mapVec.x - offset.X, mapVec.y - offset.Y, height + diff), 1, 1, radians);
 end;
 
 function TRSMap.GetTileMS(mapPoint: TPoint; height: Double = 0; offset: Vector2 = [0,0]): TRectangle; overload;

@@ -89,6 +89,8 @@ begin
   if area = [0,0,-1,-1] then
   begin
     Client.GetIOManager().GetDimensions(w,h);
+    if (w < 1) or (h < 1) then
+      Exit;
     area := [0,0,w-1,h-1];
   end;
 

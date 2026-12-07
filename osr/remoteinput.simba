@@ -126,10 +126,19 @@ begin
     Self.EnableRealInput();
   except
   end;
+  try
+    EIOS_SetGraphicsDebugging(Self.EIOS, False);
+  except
+  end;
 
   try
     if Self.Image <> nil then
       Self.Image.DrawClear(0);
+  except
+  end;
+
+  try
+    Self.ReleaseClient();
   except
   end;
 

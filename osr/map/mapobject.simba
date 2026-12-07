@@ -206,25 +206,33 @@ function TRSMapObject.FindOnMainScreen(cuboidArray: TCuboidExArray): T2DPointArr
 var
   i: Int32;
   tpa: TPointArray;
+  box, screen: TBox;
 begin
-  cuboidArray := MainScreen.Filter(cuboidArray);
-
+  screen := MainScreen.Bounds;
   for i := 0 to High(cuboidArray) do
   begin
+    box := cuboidArray[i].Bounds();
+    // The center test drops a cuboid whose top is off the screen while the
+    // rest of it, and its colour, are still visible. Search the visible part.
+    if not box.Overlap(screen) then
+      Continue;
+    box.LimitTo(screen);
+
     if Self.Filter.Finder then
     begin
-      tpa := MainScreen.FindObject(Self.Finder, cuboidArray[i].Bounds()).Merge();
+      tpa := MainScreen.FindObject(Self.Finder, box).Merge();
       if tpa = [] then
         Continue;
 
       tpa := cuboidArray[i].Filter(tpa);
+      tpa := MainScreen.Filter(tpa);
       if tpa <> [] then
         Result += tpa;
 
       Continue;
     end;
 
-    tpa := cuboidArray[i].ShapeFill();
+    tpa := MainScreen.Filter(cuboidArray[i].ShapeFill());
     if tpa <> [] then
       Result += tpa;
   end;
@@ -241,15 +249,28 @@ You probably don't need to use this directly.
 function TRSMapObject.OnMainScreen(cuboidArray: TCuboidExArray): Boolean;
 var
   i: Int32;
+  box: TBox;
+  tpa: TPointArray;
 begin
-  cuboidArray := MainScreen.Filter(cuboidArray);
-
-  if not Self.Filter.Finder then
-    Exit(cuboidArray <> []);
-
   for i := 0 to High(cuboidArray) do
-    if MainScreen.FindObject(Self.Finder, cuboidArray[i].Bounds()) <> [] then
+  begin
+    box := cuboidArray[i].Bounds();
+    if not box.Overlap(MainScreen.Bounds) then
+      Continue;
+    box.LimitTo(MainScreen.Bounds);
+
+    if not Self.Filter.Finder then
+    begin
+      if MainScreen.Filter(cuboidArray[i].ShapeFill()) <> [] then
+        Exit(True);
+      Continue;
+    end;
+
+    tpa := MainScreen.FindObject(Self.Finder, box).Merge();
+    tpa := cuboidArray[i].Filter(tpa);
+    if MainScreen.Filter(tpa) <> [] then
       Exit(True);
+  end;
 end;
 
 
@@ -1172,6 +1193,207 @@ begin
 end;
 
 (*
+## TRSMapObject.TileOnScreen
+The object tile is on the mainscreen as a real tile, not a distant projection.
+Far tiles get compressed toward the horizon and are not searched.
+*)
+function TRSMapObject.TileOnScreen(out tile: TPoint; out box: TBox): Boolean;
+var
+  me, mm, middle, shifted: TPoint;
+  radians: Double;
+  diff: Single;
+  mapVec: Vector3;
+  we, ns: Double;
+  screen: TBox;
+begin
+  if (Self.Walker = nil) or (Length(Self.Coordinates) = 0) then
+    Exit(False);
+
+  me := Self.Walker^.Position();
+  if me = [0, 0] then
+    Exit(False);
+
+  tile := Self.Coordinates.NearestPoint(me);
+  // A tile this far away is not clickable. Walk closer before searching it.
+  if me.DistanceTo(tile) > 48 then
+    Exit(False);
+
+  radians := Minimap.GetCompassAngle(False);
+  mm := Self.Walker^.PointToMM(me, tile, radians);
+  if not mm.InRange(Minimap.Center, 60) then
+    Exit(False);
+
+  diff := -(Self.Walker^.Height(me) - Self.Walker^.Height(tile));
+  shifted := Minimap.Center + (tile - me);
+  mapVec := Vec3(shifted.X, shifted.Y).RotateXY(radians, Minimap.Center.X, Minimap.Center.Y);
+  we := Self.Size.X;
+  ns := Self.Size.Y;
+  if we < 1 then
+    we := 1;
+  if ns < 1 then
+    ns := 1;
+  box := Minimap.VectorToMSRect(Vec3(mapVec.X, mapVec.Y, diff), we, ns, radians).Bounds;
+  if (box.X2 - box.X1 < 8) or (box.Y2 - box.Y1 < 8) then
+    Exit(False);
+
+  middle := [(box.X1 + box.X2) div 2, (box.Y1 + box.Y2) div 2];
+  screen := MainScreen.Bounds;
+  screen := screen.Expand(-4);
+  Result := screen.Contains(middle);
+end;
+
+(*
+Finder colour on this object's tile only. A match elsewhere on the mainscreen
+is a different object.
+*)
+function TRSMapObject.ColourOnTile(out points: TPointArray): Boolean;
+var
+  tile: TPoint;
+  box: TBox;
+  hits: T2DPointArray;
+  i: Int32;
+begin
+  points := [];
+  if not Self.Filter.Finder or (Length(Self.Finder.Colors) = 0) then
+    Exit(False);
+  if not Self.TileOnScreen(tile, box) then
+    Exit(False);
+
+  box := box.Expand(12);
+  hits := MainScreen.FindObject(Self.Finder, box);
+  for i := 0 to High(hits) do
+    if (Length(hits[i]) >= 12) and box.Contains(hits[i].Mean()) then
+    begin
+      points := hits[i];
+      Exit(True);
+    end;
+end;
+
+function TRSMapObject.SeenOnScreen(): Boolean;
+var
+  atpa: T2DPointArray;
+  points: TPointArray;
+  tile: TPoint;
+  box: TBox;
+begin
+  if Self.Filter.Finder and (Length(Self.Finder.Colors) > 0) then
+  begin
+    if Self.ColourOnTile(points) then
+      Exit(True);
+    // The tile itself is enough. A missing colour is hovered and checked by uptext.
+    Exit(Self.TileOnScreen(tile, box));
+  end;
+  Result := Self.Find(atpa);
+end;
+
+(*
+Stop walking once the tile is on screen. A coloured object that is still off
+screen keeps walking until it is close, instead of stopping on distance alone.
+*)
+function TRSMapObject.NearEnough(dest: TPoint; stopDistance: Int32): Boolean;
+var
+  hold: Int32;
+begin
+  if Self.SeenOnScreen() then
+    Exit(True);
+  if (Self.Walker = nil) or (Self.Walker^.Position() = [0, 0]) then
+    Exit(False);
+
+  hold := stopDistance;
+  if Self.Filter.Finder and (Length(Self.Finder.Colors) > 0) and (hold > 16) then
+    hold := 16;
+  Result := Self.Walker^.Position().InRange(dest, hold);
+end;
+
+(*
+## TRSMapObject.WalkCloser
+Walks toward dest one minimap step at a time.
+A full WebWalk clicks every remaining node. After each step this looks again:
+if the object is on screen, or the player is already close enough, the rest of
+the path is not clicked.
+*)
+function TRSMapObject.WalkCloser(dest: TPoint; stopDistance: Int32 = 30; randomness: Double = 0.15): Boolean;
+var
+  me, previous, step: TPoint;
+  path: TPointArray;
+  i, hops: Int32;
+  found: Boolean;
+  untilTick: UInt64;
+begin
+  if (Self.Walker = nil) or (dest = [0, 0]) then
+    Exit(False);
+
+  if Self.NearEnough(dest, stopDistance) then
+    Exit(True);
+
+  for hops := 1 to 25 do
+  begin
+    me := Self.Walker^.Position();
+    if me = [0, 0] then
+      Exit(False);
+    if Self.NearEnough(dest, stopDistance) then
+      Exit(True);
+
+    path := [];
+    try
+      path := Self.Walker^.WebGraph^.PathBetweenEx(me, dest, randomness, 4);
+    except
+      path := [];
+    end;
+
+    // A missing path still uses the normal walk, which retries a broken link.
+    if path = [] then
+      Exit(Self.Walker^.WebWalk(dest, stopDistance, randomness));
+
+    // One click: the furthest path node that is still on the minimap.
+    found := False;
+    step := path[0];
+    for i := 0 to High(path) do
+    begin
+      if me.InRange(path[i], 8) then
+        Continue;
+      if not Minimap.IsPointOn(Self.Walker^.PointToMM(me, path[i], Minimap.GetCompassAngle(False))) then
+        Break;
+      step := path[i];
+      found := True;
+    end;
+
+    if not found then
+    begin
+      if Self.NearEnough(dest, stopDistance) then
+        Exit(True);
+      Exit(Self.Walker^.WebWalk(dest, stopDistance, randomness));
+    end;
+
+    previous := me;
+    Self.Walker^.Walking := True;
+    if not Self.Walker^.WalkStep(me, step) then
+      Exit(False);
+
+    // Stay on this click until the object can be clicked, or this step is reached.
+    // The next minimap node is not clicked while either of those is true.
+    untilTick := GetTickCount() + 5000;
+    while GetTickCount() < untilTick do
+    begin
+      me := Self.Walker^.Position();
+      if Self.NearEnough(dest, stopDistance) then
+      begin
+        WriteLn(SRL.TimeStamp() + ':[MapObject]: "' + Self.Name + '" is close enough. Clicking it from here');
+        Exit(True);
+      end;
+      if me.InRange(step, 12) or not Minimap.IsPlayerMoving() then
+        Break;
+      Wait(60);
+    end;
+
+    if Self.Walker^.Position().DistanceTo(previous) < 4 then
+      Exit(Self.NearEnough(dest, stopDistance));
+  end;
+
+  Result := Self.NearEnough(dest, stopDistance);
+end;
+
+(*
 ## TRSMapObject._WalkHoverHelper
 ```pascal
 function TRSMapObject._WalkHoverHelper(attempts: Int32; trackTarget: Boolean): Boolean;
@@ -1186,9 +1408,10 @@ var
   shouldExit: Boolean;
   attempt: Int32;
   atpa: T2DPointArray;
-  tpa, path: TPointArray;
-  me, closest: TPoint;
-  same: Boolean;
+  tpa, path, colour: TPointArray;
+  me, closest, tile: TPoint;
+  box: TBox;
+  tileOnly: Boolean;
 begin
   if not Self.Filter.Walker then
     Exit(Self._HoverHelper(attempts, trackTarget));
@@ -1201,7 +1424,29 @@ begin
     if (Length(Self.WalkCoordinates) > 0) and Minimap.IsPlayerMoving() then
       Minimap.WaitMoving();
 
-    if Self.Find(atpa) then
+    atpa := [];
+    tileOnly := False;
+    if Self.Filter.Finder and (Length(Self.Finder.Colors) > 0) then
+    begin
+      // Colour is only valid on this object's tile. If the tile is on screen
+      // and the colour is missing, hover the tile and let uptext decide.
+      if Self.ColourOnTile(colour) then
+      begin
+        SetLength(atpa, 1);
+        atpa[0] := colour;
+      end
+      else if Self.TileOnScreen(tile, box) then
+      begin
+        tileOnly := True;
+        SetLength(atpa, 1);
+        SetLength(atpa[0], 1);
+        atpa[0][0] := [(box.X1 + box.X2) div 2, (box.Y1 + box.Y2) div 2];
+      end;
+    end
+    else
+      Self.Find(atpa);
+
+    if atpa <> [] then
     begin
       if attempt < 2 then
         tpa := atpa[0]
@@ -1216,43 +1461,37 @@ begin
 
       if not Self.Filter.UpText then
         Exit(True);
+      if tileOnly then
+        WaitUntil(MainScreen.IsUpText(Self.UpText), 25, 180);
     end;
 
     if MainScreen.IsUpText(Self.UpText) then Exit(True);
 
+    // Already on the screen, or standing close enough to click it there.
+    // A missed uptext retries. It does not click the minimap.
+    if atpa <> [] then
+      Continue;
+
     me := Self.Walker^.Position();
     closest := Self.Walker^.GetClosestPointEx(me, Self.GetWalkCoordinates(), path);
 
-    if path = [] then
+    // Still too far for the tile to be on screen. Walk closer instead of
+    // searching some other tile.
+    if me.InRange(closest, 16) then
     begin
-      if me.InRange(closest, 52) then
-        WriteLn(SRL.TimeStamp() + ':[MapObject]: Beside "' + Self.Name + '", clicking without a web path')
-      else
-      begin
-        LogDirectPathMiss(Self, me, closest);
-        path := Self.Walker^.WebGraph^.FindObjectPath(me, closest);
-        if (path = []) and (not me.InRange(closest, 52)) then
-          RaiseException(SRL.TimeStamp() + ':[MapObject]:[Fatal]: Can''t path to object: ' + Self.Name);
-      end;
-      same := True;
-    end;
-
-    if not me.InRange(closest, 52) then
-    begin
-      Self.Walker^.WebWalkEx(me, closest, 30, 0.15);
+      Self.Walker^.MakePointVisible(closest);
       Continue;
     end;
 
-    if attempt = (attempts - 1) then
+    if path = [] then
     begin
-      if (not me.InRange(closest, 25)) and (Length(path) > 1) then
-      begin
-        Self.Walker^.WebWalkEx(me, closest, 25, 0.15);
-        Continue;
-      end;
-
-      Minimap.SetCompassAngle(Minimap.GetCompassAngle(), 50);
+      LogDirectPathMiss(Self, me, closest);
+      path := Self.Walker^.WebGraph^.FindObjectPath(me, closest);
+      if path = [] then
+        RaiseException(SRL.TimeStamp() + ':[MapObject]:[Fatal]: Can''t path to object: ' + Self.Name);
     end;
+
+    Self.WalkCloser(closest, 30, 0.15);
   end;
 end;
 
@@ -1335,7 +1574,7 @@ function TRSMapObject.WalkHover(attempts: Int32 = 2): Boolean;
 var
   p, me: TPoint;
   path, coords: TPointArray;
-  same, useApproach: Boolean;
+  visible, same, useApproach: Boolean;
   savedScreen, savedAdaptive: Boolean;
   savedTarget: TStringArray;
 begin
@@ -1386,10 +1625,14 @@ begin
   end;
 
   try
+    visible := Self.SeenOnScreen();
+
+    // On screen already: mainscreen click only. Minimap walk is for far objects.
+    if not visible then
     if useApproach then
     begin
       if not me.InRange(p, 30) then
-        if not Self.Walker^.WebWalk(p, 30, 0) then
+        if not Self.WalkCloser(p, 30, 0) then
           Exit(False);
       if Minimap.IsPlayerMoving() then
         Minimap.WaitMoving();
@@ -1416,11 +1659,11 @@ begin
         Self.Walker^.MakePointVisible(p)
       else if same or Self.Walker^.WebGraph^.WalkableClusters.InSameTPA(me, p) then
       begin
-        if not Self.Walker^.MakePointVisible(p) and not Self.Walker^.WebWalkEx(me, p, 30, 0.15) then
+        if not Self.Walker^.MakePointVisible(p) and not Self.WalkCloser(p, 30, 0.15) then
           Exit;
       end
       else
-      if not Self.Walker^.WebWalk(p, 30, 0.15) then
+      if not Self.WalkCloser(p, 30, 0.15) then
         Exit;
     end;
 
@@ -1740,4 +1983,8 @@ procedure TRSNPCV2.SetupUpText(upText: String); overload;
 begin
   Self.SetupUpText([upText]);
 end;
+
+
+
+
 

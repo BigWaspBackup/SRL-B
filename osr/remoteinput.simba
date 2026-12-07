@@ -137,11 +137,6 @@ begin
   except
   end;
 
-  try
-    Self.ReleaseClient();
-  except
-  end;
-
   Self.PID := 0;
   Self.EIOS := nil;
 end;
@@ -284,3 +279,4 @@ begin
       Result := VK_UNKNOWN;
   end;
 end;
+

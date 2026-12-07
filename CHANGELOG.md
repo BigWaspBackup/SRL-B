@@ -1,3 +1,12 @@
+## [8.5.17](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.16...v8.5.17) (2026-12-07)
+
+
+### Bug Fixes
+
+* Fix some crashing with remoteinput being released when script stopped ([d6fd89a](https://github.com/BigWaspBackup/SRL-B/commit/d6fd89afdeeaa8f0ca64cd02bd4c21a4843ecc76))
+
+
+
 ## [8.5.16](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.15...v8.5.16) (2026-12-07)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Prevent crashing when building on a blank map ([996e870](https://github.com/BigWaspBackup/SRL-B/commit/996e870923e785f35bd1c5f8f3f2395e5563e8d1))
-
-
-
-## [8.5.12](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.11...v8.5.12) (2026-12-02)
-
-
-### Bug Fixes
-
-* MM2MS Projection fix ([eb77027](https://github.com/BigWaspBackup/SRL-B/commit/eb77027e837dbbc94e654927dce7215bc0cb34d8))
 
 
 

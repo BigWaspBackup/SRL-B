@@ -1,3 +1,12 @@
+## [8.5.18](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.17...v8.5.18) (2026-12-07)
+
+
+### Bug Fixes
+
+* bump ([92f74ff](https://github.com/BigWaspBackup/SRL-B/commit/92f74ffd775368d692d078d838e44670bd745684))
+
+
+
 ## [8.5.17](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.16...v8.5.17) (2026-12-07)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Fixes to GetTileMS ([18cc635](https://github.com/BigWaspBackup/SRL-B/commit/18cc63578b8d698b447cde7b7af23e6deca7ba03))
-
-
-
-## [8.5.13](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.12...v8.5.13) (2026-12-02)
-
-
-### Bug Fixes
-
-* Prevent crashing when building on a blank map ([996e870](https://github.com/BigWaspBackup/SRL-B/commit/996e870923e785f35bd1c5f8f3f2395e5563e8d1))
 
 
 

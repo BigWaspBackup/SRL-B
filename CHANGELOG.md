@@ -1,3 +1,12 @@
+## [8.5.16](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.15...v8.5.16) (2026-12-07)
+
+
+### Bug Fixes
+
+* Improvements to remoteinput to prevent slowing down on long sessions or multiple starts/stops. ([5acb627](https://github.com/BigWaspBackup/SRL-B/commit/5acb6271e79912306b9dcff28270de880c8c89af))
+
+
+
 ## [8.5.15](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.14...v8.5.15) (2026-12-03)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * MM2MS Projection fix ([eb77027](https://github.com/BigWaspBackup/SRL-B/commit/eb77027e837dbbc94e654927dce7215bc0cb34d8))
-
-
-
-## [8.5.11](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.10...v8.5.11) (2026-12-01)
-
-
-### Bug Fixes
-
-* Added debugging on mouse rotating timing out on some PC's ([c62ca1c](https://github.com/BigWaspBackup/SRL-B/commit/c62ca1ca6355180dd5d0488330663e65acc21360))
 
 
 

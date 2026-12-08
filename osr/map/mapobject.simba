@@ -1488,7 +1488,10 @@ begin
       LogDirectPathMiss(Self, me, closest);
       path := Self.Walker^.WebGraph^.FindObjectPath(me, closest);
       if path = [] then
+      begin
+        SRLMapDebugPosition();
         RaiseException(SRL.TimeStamp() + ':[MapObject]:[Fatal]: Can''t path to object: ' + Self.Name);
+      end;
     end;
 
     Self.WalkCloser(closest, 30, 0.15);
@@ -1648,7 +1651,10 @@ begin
           path := Self.Walker^.WebGraph^.FindObjectPath(me, p);
         end;
         if (path = []) and (not me.InRange(p, 52)) then
+        begin
+          SRLMapDebugPosition();
           Exit(False);
+        end;
         if path = [] then
           WriteLn(SRL.TimeStamp() + ':[MapObject]: Beside "' + Self.Name + '", clicking without a web path');
         same := True;

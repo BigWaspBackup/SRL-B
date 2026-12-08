@@ -751,40 +751,12 @@ begin
   Self.PickForm.Close();
 end;
 
-function TWebber.ArdyFarmChunks(): String;
+function TWebber.RoguesDenChunks(): String;
 begin
-  { Same regions AIO Agility loads for Ardougne Rooftop with farm runs.
-    The course and the Ardougne return tile are always included.
-    Each farm line is one patch location. Delete a line to leave that patch out.
-    The CIR line only loads when a patch travels through the guild fairy ring.
-    Lines that touch or overlap load as one map, so the webgraph connects across them. }
+  { Rogue's Den underground. Chunks 45,80 through 48,76 on plane 1. }
   Result :=
-    '# Ardougne rooftop, planes 0-3' + LineEnding +
-    '38 53 43 49 0,1,2,3' + LineEnding +
-    '# Ardougne teleport and cloak landing' + LineEnding +
-    '40 52 42 50 0,1,2,3' + LineEnding +
-    '# Farm patches' + LineEnding +
-    '40 53 42 51 0' + LineEnding +
-    '45 53 49 49 0' + LineEnding +
-    '42 55 45 53 0' + LineEnding +
-    '26 56 29 53 0' + LineEnding +
-    '54 56 59 53 0' + LineEnding +
-    '43 62 45 60 0' + LineEnding +
-    '43 58 45 56 0' + LineEnding +
-    '56 54 58 52 0' + LineEnding +
-    '18 59 21 57 0' + LineEnding +
-    '23 50 27 46 0' + LineEnding +
-    '49 51 51 49 0' + LineEnding +
-    '48 55 51 53 0' + LineEnding +
-    '45 53 47 51 0' + LineEnding +
-    '44 54 47 51 0' + LineEnding +
-    '37 55 39 52 0' + LineEnding +
-    '41 55 45 52 0' + LineEnding +
-    '37 50 40 47 0' + LineEnding +
-    '42 51 44 49 0' + LineEnding +
-    '35 50 37 48 0' + LineEnding +
-    '# Guild fairy ring CIR, only when a patch uses that travel' + LineEnding +
-    '# 38 51 42 48 0';
+    '# Rogue''s Den, plane 1' + LineEnding +
+    '45 80 48 76 1';
 end;
 
 function TWebber.PickChunks(): Boolean;
@@ -805,7 +777,7 @@ begin
   caption.SetLeft(12);
   caption.SetTop(12);
   caption.SetWidth(430);
-  caption.SetCaption('Ardougne rooftop with farm runs. One chunk per line: x1 y1 x2 y2 planes');
+  caption.SetCaption('Rogue''s Den, plane 1. One chunk per line: x1 y1 x2 y2 planes');
 
   Self.ChunkMemo.Init(Self.PickForm);
   Self.ChunkMemo.SetParent(Self.PickForm);
@@ -813,7 +785,7 @@ begin
   Self.ChunkMemo.SetTop(36);
   Self.ChunkMemo.SetWidth(420);
   Self.ChunkMemo.SetHeight(500);
-  Self.ChunkMemo.SetText(Self.ArdyFarmChunks());
+  Self.ChunkMemo.SetText(Self.RoguesDenChunks());
 
   button.Init(Self.PickForm);
   button.SetParent(Self.PickForm);
@@ -827,7 +799,7 @@ begin
   button.SetCaption('Cancel');
   button.SetOnClick(@Self.OnCancelClick);
 
-  WriteLn('Ardougne rooftop and farm-run chunks are filled in. Delete any patch you are not running, then click Open.');
+  WriteLn('Rogue''s Den chunks are filled in. Click Open to show the webgraph.');
   Self.PickForm.ShowModal();
   Self.PickForm.Free();
   Result := Self.Opened;

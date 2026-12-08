@@ -1,3 +1,12 @@
+## [8.5.19](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.18...v8.5.19) (2026-12-08)
+
+
+### Bug Fixes
+
+* Added debug image on walker crash ([f690ff8](https://github.com/BigWaspBackup/SRL-B/commit/f690ff88d4c73c35df1b8d17e1eecb3609092338))
+
+
+
 ## [8.5.18](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.17...v8.5.18) (2026-12-07)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Fixes for map ([a820274](https://github.com/BigWaspBackup/SRL-B/commit/a82027488d5e2309b82e50e6721de85f68298c5c))
-
-
-
-## [8.5.14](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.13...v8.5.14) (2026-12-03)
-
-
-### Bug Fixes
-
-* Fixes to GetTileMS ([18cc635](https://github.com/BigWaspBackup/SRL-B/commit/18cc63578b8d698b447cde7b7af23e6deca7ba03))
 
 
 

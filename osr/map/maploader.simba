@@ -1772,11 +1772,8 @@ begin
       bitmaps += Self.Loader.GetMap(s, f, list[i].Planes[j], ERSMap.NORMAL);
       bitmaps[idx].Pad(padding);
 
-      if list[i].Planes[j] = 0 then
-      begin
-        hbitmaps += Self.Loader.GetMap(s, f, 0, ERSMap.HEIGHT);
-        hbitmaps[High(hbitmaps)].Pad(padding);
-      end;
+      hbitmaps += Self.Loader.GetMap(s, f, list[i].Planes[j], ERSMap.HEIGHT);
+      hbitmaps[High(hbitmaps)].Pad(padding);
 
       cbitmaps += Self.Loader.GetMap(s, f, list[i].Planes[j], ERSMap.COLLISION);
 
@@ -2112,3 +2109,4 @@ begin
   for p in tpa do
     Result += Self.GetLocal(Self.GlobalIndex(p), p, offset);
 end;
+

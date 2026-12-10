@@ -1260,6 +1260,7 @@ var
   bitmap, map, cleanMinimap: TMufasaBitmap;
   time: Double;
   lines: TStringArray;
+  dir, shot: String;
 begin
   Freeze();
 
@@ -1334,6 +1335,22 @@ begin
   cleanMinimap.SetTransparentColor($0);
   cleanMinimap.DrawTransparent(520, 10, bitmap);
   cleanMinimap.Free();
+
+  dir := SIMBA_DATA_DIR + 'position-debug' + DirectorySeparator;
+  if ForceDirectories(dir) then
+  begin
+    shot := dir + 'position-' + FormatDateTime('yyyy-mm-dd_hh-nn-ss', Now()) + '-' + ToStr(GetTickCount()) + '.png';
+    try
+      if bitmap.SaveToFile(shot) then
+        WriteLn('Position debug image: ' + shot)
+      else
+        WriteLn('Could not save position debug image: ' + shot);
+    except
+      WriteLn('Could not save position debug image: ' + shot);
+    end;
+  end
+  else
+    WriteLn('Could not create position debug folder: ' + dir);
 
   {$IFNDEF SIMBAHEADLESS}
   DisplayDebugImgWindow(bitmap.getWidth(), bitmap.getHeight());

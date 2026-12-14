@@ -438,12 +438,27 @@ end;
 function TRSNPCJSONParser.GetAllByAction(action: String): TRSNPCV2Array;
 var
   i, j: Int32;
+  obj: TJSONObject;
+  actions: TJSONArray;
 begin
   action := LowerCase(action);
   for i := 0 to Self.Data.High() do
-    for j := 0 to Self.Data.getJSONObject(i).getJSONArray('actions').High() do
-      if LowerCase(Self.Data.getJSONObject(i).getJSONArray('actions').getString(j)) = action then
-        Result += TRSNPCV2.Setup(Self.Walker, Self.Data.getJSONObject(i));
+  begin
+    obj := Self.Data.getJSONObject(i);
+    // Morph stubs (e.g. Magnus Gram) may omit actions entirely.
+    if (not obj.has('actions')) or obj.isNull('actions') then
+      Continue;
+    actions := obj.getJSONArray('actions');
+    if (actions = nil) or (actions.High() < 0) then
+      Continue;
+
+    for j := 0 to actions.High() do
+      if LowerCase(actions.getString(j)) = action then
+      begin
+        Result += TRSNPCV2.Setup(Self.Walker, obj);
+        Break;
+      end;
+  end;
 
   if Result <> [] then
     Result.Reduce();
@@ -534,6 +549,48 @@ type
     NPCsCache: TRSNPCV2Array;
   end;
 
+(*
+  Morph-stub bankers used to ship with empty actions (Magnus Gram 1946 → 6512/6513).
+  BashMap scripts/merge-morph-npc-actions.py + export-simba-zips.py now copy child
+  actions onto the spawn id in npcs.zip. Keep this list as a safety net for any
+  stubs that still lack Bank after a refresh.
+*)
+const
+  BANK_NPC_ACTION_FALLBACKS: TStringArray = ['Magnus Gram'];
+
+procedure TRSBanks._AddNamedBankNPCs(NPCs: TRSNPCJSONParser; names: TStringArray);
+var
+  name: String;
+  found: TRSNPCV2Array;
+  i, j: Int32;
+  already: Boolean;
+begin
+  for name in names do
+  begin
+    found := NPCs.GetAll(name);
+    for i := 0 to High(found) do
+    begin
+      already := False;
+      for j := 0 to High(Self.NPCsCache) do
+        if (Self.NPCsCache[j].ID = found[i].ID) and
+           (LowerCase(Self.NPCsCache[j].Name) = LowerCase(found[i].Name)) then
+        begin
+          already := True;
+          Break;
+        end;
+      if already then
+        Continue;
+
+      // Dump often omits Bank on morph stubs — WalkOpen selects Bank B / Bank E.
+      if found[i].Actions = [] then
+        found[i].Actions := ['Talk-to', 'Bank', 'Collect'];
+      found[i].Filter.Finder := False;
+      Self.NPCsCache += found[i];
+      Self.MapObjects += @Self.NPCsCache[High(Self.NPCsCache)];
+    end;
+  end;
+end;
+
 procedure TRSBanks._SetupMapObjects(Objects: TRSObjectJSONParser = Objects; NPCs: TRSNPCJSONParser = NPCs);
 var
   i: Int32;
@@ -553,11 +610,13 @@ begin
   if NPCs <> [] then
   begin
     Self.NPCsCache := NPCs.GetAllByAction('Bank');
-    for i := 0 to High(Self.NPCsCache)  do
+    for i := 0 to High(Self.NPCsCache) do
     begin
       Self.NPCsCache[i].Filter.Finder := False;
       Self.MapObjects += @Self.NPCsCache[i];
     end;
+
+    Self._AddNamedBankNPCs(NPCs, BANK_NPC_ACTION_FALLBACKS);
   end;
 
   if Self.MapObjects = [] then

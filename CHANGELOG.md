@@ -1,3 +1,12 @@
+## [8.5.20](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.19...v8.5.20) (2026-12-10)
+
+
+### Bug Fixes
+
+* Saving of debug image in headless mode ([ce1f519](https://github.com/BigWaspBackup/SRL-B/commit/ce1f5199550867534a921164fd3170699d3504f3))
+
+
+
 ## [8.5.19](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.18...v8.5.19) (2026-12-08)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Improvements to remoteinput to prevent slowing down on long sessions or multiple starts/stops. ([5acb627](https://github.com/BigWaspBackup/SRL-B/commit/5acb6271e79912306b9dcff28270de880c8c89af))
-
-
-
-## [8.5.15](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.14...v8.5.15) (2026-12-03)
-
-
-### Bug Fixes
-
-* Fixes for map ([a820274](https://github.com/BigWaspBackup/SRL-B/commit/a82027488d5e2309b82e50e6721de85f68298c5c))
 
 
 

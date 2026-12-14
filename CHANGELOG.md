@@ -1,3 +1,12 @@
+## [8.5.21](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.20...v8.5.21) (2026-12-14)
+
+
+### Bug Fixes
+
+* Improved NPC and Objects assets. ([146ec39](https://github.com/BigWaspBackup/SRL-B/commit/146ec39c3e7c507d61c41c8d1758654f28ce4bef))
+
+
+
 ## [8.5.20](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.19...v8.5.20) (2026-12-10)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Fix some crashing with remoteinput being released when script stopped ([d6fd89a](https://github.com/BigWaspBackup/SRL-B/commit/d6fd89afdeeaa8f0ca64cd02bd4c21a4843ecc76))
-
-
-
-## [8.5.16](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.15...v8.5.16) (2026-12-07)
-
-
-### Bug Fixes
-
-* Improvements to remoteinput to prevent slowing down on long sessions or multiple starts/stops. ([5acb627](https://github.com/BigWaspBackup/SRL-B/commit/5acb6271e79912306b9dcff28270de880c8c89af))
 
 
 

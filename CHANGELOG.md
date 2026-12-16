@@ -1,3 +1,12 @@
+## [8.5.22](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.21...v8.5.22) (2026-12-16)
+
+
+### Bug Fixes
+
+* Updated for latest game assets winter update ([4ba39dc](https://github.com/BigWaspBackup/SRL-B/commit/4ba39dcfb7971047352fda74aa836c8d64059b8d))
+
+
+
 ## [8.5.21](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.20...v8.5.21) (2026-12-14)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * bump ([92f74ff](https://github.com/BigWaspBackup/SRL-B/commit/92f74ffd775368d692d078d838e44670bd745684))
-
-
-
-## [8.5.17](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.16...v8.5.17) (2026-12-07)
-
-
-### Bug Fixes
-
-* Fix some crashing with remoteinput being released when script stopped ([d6fd89a](https://github.com/BigWaspBackup/SRL-B/commit/d6fd89afdeeaa8f0ca64cd02bd4c21a4843ecc76))
 
 
 

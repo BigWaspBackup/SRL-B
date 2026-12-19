@@ -232,7 +232,11 @@ begin
       Continue;
     end;
 
-    tpa := MainScreen.Filter(cuboidArray[i].ShapeFill());
+    try
+      tpa := MainScreen.Filter(cuboidArray[i].ShapeFill());
+    except
+      tpa := [];
+    end;
     if tpa <> [] then
       Result += tpa;
   end;
@@ -1204,7 +1208,6 @@ var
   diff: Single;
   mapVec: Vector3;
   we, ns: Double;
-  screen: TBox;
 begin
   if (Self.Walker = nil) or (Length(Self.Coordinates) = 0) then
     Exit(False);
@@ -1232,14 +1235,18 @@ begin
     we := 1;
   if ns < 1 then
     ns := 1;
-  box := Minimap.VectorToMSRect(Vec3(mapVec.X, mapVec.Y, diff), we, ns, radians).Bounds;
+  try
+    box := Minimap.VectorToMSRect(Vec3(mapVec.X, mapVec.Y, diff), we, ns, radians).Bounds;
+  except
+    Exit(False);
+  end;
   if (box.X2 - box.X1 < 8) or (box.Y2 - box.Y1 < 8) then
     Exit(False);
 
+  // In resizable mode the mainscreen bounds run under the minimap, chat and
+  // inventory. A tile behind one of those cannot be hovered.
   middle := [(box.X1 + box.X2) div 2, (box.Y1 + box.Y2) div 2];
-  screen := MainScreen.Bounds;
-  screen := screen.Expand(-4);
-  Result := screen.Contains(middle);
+  Result := MainScreen.IsVisible(middle);
 end;
 
 (*
@@ -1283,7 +1290,9 @@ begin
     // The tile itself is enough. A missing colour is hovered and checked by uptext.
     Exit(Self.TileOnScreen(tile, box));
   end;
-  Result := Self.Find(atpa);
+
+  if Self.TileOnScreen(tile, box) then
+    Result := Self.Find(atpa);
 end;
 
 (*
@@ -1316,8 +1325,8 @@ function TRSMapObject.WalkCloser(dest: TPoint; stopDistance: Int32 = 30; randomn
 var
   me, previous, step: TPoint;
   path: TPointArray;
-  i, hops: Int32;
-  found: Boolean;
+  i, hops, stepIndex: Int32;
+  found, stepped, savedScreen, savedAdaptive: Boolean;
   untilTick: UInt64;
 begin
   if (Self.Walker = nil) or (dest = [0, 0]) then
@@ -1355,6 +1364,7 @@ begin
       if not Minimap.IsPointOn(Self.Walker^.PointToMM(me, path[i], Minimap.GetCompassAngle(False))) then
         Break;
       step := path[i];
+      stepIndex := i;
       found := True;
     end;
 
@@ -1366,8 +1376,25 @@ begin
     end;
 
     previous := me;
+
+    // WalkStep is normally run by WalkPath, which sets the walker's path first.
+    // While it waits it reads that path, and with ScreenWalk left on from an
+    // earlier walk it refuses a step that is only on the minimap. Give it this
+    // path and keep the click on the minimap.
+    savedScreen := Self.Walker^.ScreenWalk;
+    savedAdaptive := Self.Walker^.AdaptiveWalk;
+    Self.Walker^.ScreenWalk := False;
+    Self.Walker^.AdaptiveWalk := False;
+    Self.Walker^._Path := path;
+    Self.Walker^._PathIndex := stepIndex;
     Self.Walker^.Walking := True;
-    if not Self.Walker^.WalkStep(me, step) then
+    try
+      stepped := Self.Walker^.WalkStep(me, step);
+    finally
+      Self.Walker^.ScreenWalk := savedScreen;
+      Self.Walker^.AdaptiveWalk := savedAdaptive;
+    end;
+    if not stepped then
       Exit(False);
 
     // Stay on this click until the object can be clicked, or this step is reached.
@@ -1411,7 +1438,8 @@ var
   tpa, path, colour: TPointArray;
   me, closest, tile: TPoint;
   box: TBox;
-  tileOnly: Boolean;
+  tileOnly, inView: Boolean;
+  angle: Double;
 begin
   if not Self.Filter.Walker then
     Exit(Self._HoverHelper(attempts, trackTarget));
@@ -1443,7 +1471,7 @@ begin
         atpa[0][0] := [(box.X1 + box.X2) div 2, (box.Y1 + box.Y2) div 2];
       end;
     end
-    else
+    else if Self.TileOnScreen(tile, box) then
       Self.Find(atpa);
 
     if atpa <> [] then
@@ -1467,19 +1495,33 @@ begin
 
     if MainScreen.IsUpText(Self.UpText) then Exit(True);
 
-    // Already on the screen, or standing close enough to click it there.
-    // A missed uptext retries. It does not click the minimap.
+    // On screen but the hover missed, so something is in front of it. A missed
+    // uptext retries without clicking the minimap, and the camera is turned
+    // before the last try so it is not the same miss again.
     if atpa <> [] then
+    begin
+      if attempt = (attempts - 1) then
+      begin
+        angle := Minimap.GetCompassAngle();
+        if SRL.Dice(50) then
+          angle += Random(25, 60)
+        else
+          angle -= Random(25, 60);
+        Minimap.SetCompassAngle(angle);
+      end;
       Continue;
+    end;
 
     me := Self.Walker^.Position();
     closest := Self.Walker^.GetClosestPointEx(me, Self.GetWalkCoordinates(), path);
 
-    // Still too far for the tile to be on screen. Walk closer instead of
-    // searching some other tile.
-    if me.InRange(closest, 16) then
+    // Close by but not in view, so the camera is in the way, not the distance.
+    // Turn or zoom first. If it is still hidden on the next try, step up to it.
+    if me.InRange(closest, 30) then
     begin
-      Self.Walker^.MakePointVisible(closest);
+      inView := Self.Walker^.MakePointVisible(closest);
+      if (path <> []) and (not me.InRange(closest, 12)) and ((not inView) or (attempt > 0)) then
+        Self.WalkCloser(closest, 8, 0.15);
       Continue;
     end;
 

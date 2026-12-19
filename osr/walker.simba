@@ -277,6 +277,11 @@ var
 begin
   wasEnabled := Self.ScreenWalk;
   Self.ScreenWalk := False;
+  if Length(Self._Path) = 0 then
+  begin
+    Self.ScreenWalk := wasEnabled;
+    Exit;
+  end;
   if ((position.DistanceTo(Self._Path[0]) < Self.AdaptiveToggleDistances.X) or
       (position.DistanceTo(Self._Path[High(Self._Path)]) < Self.AdaptiveToggleDistances.Y)) and
      (Random() > 0.05) then
@@ -310,6 +315,10 @@ var
     SlowMouse: TMouse;
     h, diff: Single;
   begin
+    // A single WalkStep taken outside WalkPath has no path to look ahead on.
+    if Length(Self._Path) = 0 then
+      Exit;
+
     angle := Minimap.GetCompassAngle(False);
     idx := Self._FurthestForward(Self._PathIndex, Self._PathIndex, myPos, angle);
 

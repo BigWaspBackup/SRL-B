@@ -693,9 +693,47 @@ end;
 
 
 function TRSBanks.GetClosest(): PRSMapObject;
+var
+  i: Int32;
+  me, tile: TPoint;
+  bestDist, dist: Double;
+  bankObj: PRSMapObject;
 begin
   if Self.MapObjects = [] then
     Self._SetupMapObjects();
+
+  bankObj := PRSMapObject(Self.MapObjects[0]);
+  if bankObj^.Walker <> nil then
+    me := bankObj^.Walker^.Position()
+  else
+    me := [0, 0];
+
+  if (me <> [0, 0]) and me.InBox([8404, 35834, 8544, 35958]) then
+  begin
+    bestDist := $FFFFFF;
+    for i := 0 to High(Self.MapObjects) do
+    begin
+      bankObj := PRSMapObject(Self.MapObjects[i]);
+      if (bankObj^.MapObjectType <> ERSMapObjectType.OBJ) or
+         (not SameText(bankObj^.Name, 'Bank chest')) or
+         (Length(bankObj^.Coordinates) = 0) then
+        Continue;
+
+      tile := bankObj^.Coordinates.NearestPoint(me);
+      if not tile.InBox([8404, 35834, 8544, 35958]) then
+        Continue;
+
+      dist := tile.DistanceTo(me);
+      if dist < bestDist then
+      begin
+        bestDist := dist;
+        Result := bankObj;
+      end;
+    end;
+
+    if Result <> nil then
+      Exit;
+  end;
 
   Result := Self.MapObjects.GetClosest();
 end;
@@ -749,6 +787,9 @@ begin
 end;
 
 function TRSBanks.WalkOpen(mapObj: PRSMapObject = nil): Boolean;
+var
+  atpa: T2DPointArray;
+  tpa: TPointArray;
 begin
   if RSInterface.IsOpen() then
   begin
@@ -762,7 +803,21 @@ begin
 
   case mapObj^.MapObjectType of
     ERSMapObjectType.OBJ: Result := mapObj^.WalkClick() or (MainScreen.IsUpText('Banker') and ChooseOption.Select(['Bank B', 'Bank E', 'Bank']));
-    ERSMapObjectType.NPC: Result := mapObj^.WalkSelectOption(['Bank B', 'Bank E', 'Bank']) or (MainScreen.IsUpText('Bank') and ChooseOption.Select(['Bank B', 'Bank E', 'Bank']));
+    ERSMapObjectType.NPC:
+      begin
+        Result := mapObj^.WalkHover();
+        if not Result and mapObj^.Find(atpa) and (Length(atpa) > 0) and (Length(atpa[0]) > 0) then
+        begin
+          tpa := atpa[0];
+          Mouse.Move(tpa[0]);
+          Result := WaitUntil(MainScreen.IsUpText(mapObj^.UpText), 50, 600);
+        end;
+
+        if Result and ChooseOption.Open() then
+          Result := ChooseOption.Select(['Bank Banker', 'Bank', 'Bank B', 'Bank E'])
+        else
+          Result := False;
+      end;
   end;
 
   if not Result then

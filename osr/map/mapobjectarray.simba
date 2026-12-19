@@ -594,6 +594,7 @@ end;
 procedure TRSBanks._SetupMapObjects(Objects: TRSObjectJSONParser = Objects; NPCs: TRSNPCJSONParser = NPCs);
 var
   i: Int32;
+  kept: TRSNPCV2Array;
 begin
   if Objects <> [] then
   begin
@@ -610,11 +611,18 @@ begin
   if NPCs <> [] then
   begin
     Self.NPCsCache := NPCs.GetAllByAction('Bank');
+    kept := [];
     for i := 0 to High(Self.NPCsCache) do
     begin
+      // LRemove the wizards from deadman
+      if (Self.NPCsCache[i].ID = 10396) or SameText(Self.NPCsCache[i].Name, 'Financial Wizard') then
+        Continue;
       Self.NPCsCache[i].Filter.Finder := False;
-      Self.MapObjects += @Self.NPCsCache[i];
+      kept += Self.NPCsCache[i];
     end;
+    Self.NPCsCache := kept;
+    for i := 0 to High(Self.NPCsCache) do
+      Self.MapObjects += @Self.NPCsCache[i];
 
     Self._AddNamedBankNPCs(NPCs, BANK_NPC_ACTION_FALLBACKS);
   end;

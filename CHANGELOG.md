@@ -1,3 +1,12 @@
+## [8.5.23](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.22...v8.5.23) (2026-12-19)
+
+
+### Bug Fixes
+
+* Removal of limited event NPC's from banking ([8eb3b2b](https://github.com/BigWaspBackup/SRL-B/commit/8eb3b2b60cc39d2582ec85bbcf8db024c171382a))
+
+
+
 ## [8.5.22](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.21...v8.5.22) (2026-12-16)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Added debug image on walker crash ([f690ff8](https://github.com/BigWaspBackup/SRL-B/commit/f690ff88d4c73c35df1b8d17e1eecb3609092338))
-
-
-
-## [8.5.18](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.17...v8.5.18) (2026-12-07)
-
-
-### Bug Fixes
-
-* bump ([92f74ff](https://github.com/BigWaspBackup/SRL-B/commit/92f74ffd775368d692d078d838e44670bd745684))
 
 
 

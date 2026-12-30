@@ -751,12 +751,14 @@ begin
   Self.PickForm.Close();
 end;
 
-function TWebber.RoguesDenChunks(): String;
+function TWebber.CatherbyChunks(): String;
 begin
-  { Rogue's Den underground. Chunks 45,80 through 48,76 on plane 1. }
+  { Same box AIO Fishing loads for Catherby: fish spots, bank, and cook,
+    padded by one chunk. World tiles 2808,3440 through 2859,3423. }
   Result :=
-    '# Rogue''s Den, plane 1' + LineEnding +
-    '45 80 48 76 1';
+    '# Catherby, plane 0' + LineEnding +
+    '# Path bug: Point(7144,36666) to Point(7286,36722)' + LineEnding +
+    '42 54 45 52 0';
 end;
 
 function TWebber.PickChunks(): Boolean;
@@ -777,7 +779,7 @@ begin
   caption.SetLeft(12);
   caption.SetTop(12);
   caption.SetWidth(430);
-  caption.SetCaption('Rogue''s Den, plane 1. One chunk per line: x1 y1 x2 y2 planes');
+  caption.SetCaption('Catherby, plane 0. One chunk per line: x1 y1 x2 y2 planes');
 
   Self.ChunkMemo.Init(Self.PickForm);
   Self.ChunkMemo.SetParent(Self.PickForm);
@@ -785,7 +787,7 @@ begin
   Self.ChunkMemo.SetTop(36);
   Self.ChunkMemo.SetWidth(420);
   Self.ChunkMemo.SetHeight(500);
-  Self.ChunkMemo.SetText(Self.RoguesDenChunks());
+  Self.ChunkMemo.SetText(Self.CatherbyChunks());
 
   button.Init(Self.PickForm);
   button.SetParent(Self.PickForm);
@@ -799,7 +801,8 @@ begin
   button.SetCaption('Cancel');
   button.SetOnClick(@Self.OnCancelClick);
 
-  WriteLn('Rogue''s Den chunks are filled in. Click Open to show the webgraph.');
+  WriteLn('Catherby chunks are filled in. Click Open to show the webgraph.');
+  WriteLn('AIO Fishing failed from Point(7144,36666) to Point(7286,36722).');
   Self.PickForm.ShowModal();
   Self.PickForm.Free();
   Result := Self.Opened;

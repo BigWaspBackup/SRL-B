@@ -1,3 +1,12 @@
+## [8.5.24](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.23...v8.5.24) (2026-12-19)
+
+
+### Bug Fixes
+
+* Fixes for some bank walking ([c7e952b](https://github.com/BigWaspBackup/SRL-B/commit/c7e952b1fc7dad54da7c9df16a15693596c282fe))
+
+
+
 ## [8.5.23](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.22...v8.5.23) (2026-12-19)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Saving of debug image in headless mode ([ce1f519](https://github.com/BigWaspBackup/SRL-B/commit/ce1f5199550867534a921164fd3170699d3504f3))
-
-
-
-## [8.5.19](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.18...v8.5.19) (2026-12-08)
-
-
-### Bug Fixes
-
-* Added debug image on walker crash ([f690ff8](https://github.com/BigWaspBackup/SRL-B/commit/f690ff88d4c73c35df1b8d17e1eecb3609092338))
 
 
 

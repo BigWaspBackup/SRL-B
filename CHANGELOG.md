@@ -1,3 +1,12 @@
+## [8.5.25](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.24...v8.5.25) (2026-12-30)
+
+
+### Bug Fixes
+
+* Debug to walker path ([67e50e4](https://github.com/BigWaspBackup/SRL-B/commit/67e50e4c3f1662c5a4d0537ea779ded6b0c923c0))
+
+
+
 ## [8.5.24](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.23...v8.5.24) (2026-12-19)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Improved NPC and Objects assets. ([146ec39](https://github.com/BigWaspBackup/SRL-B/commit/146ec39c3e7c507d61c41c8d1758654f28ce4bef))
-
-
-
-## [8.5.20](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.19...v8.5.20) (2026-12-10)
-
-
-### Bug Fixes
-
-* Saving of debug image in headless mode ([ce1f519](https://github.com/BigWaspBackup/SRL-B/commit/ce1f5199550867534a921164fd3170699d3504f3))
 
 
 

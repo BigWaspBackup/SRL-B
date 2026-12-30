@@ -1,3 +1,12 @@
+## [8.5.26](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.25...v8.5.26) (2026-12-30)
+
+
+### Bug Fixes
+
+* Fixes for web walking nodes around Catherby locations ([1c99e35](https://github.com/BigWaspBackup/SRL-B/commit/1c99e35b20281da1315088b45f4097c23b40b91b))
+
+
+
 ## [8.5.25](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.24...v8.5.25) (2026-12-30)
 
 
@@ -31,15 +40,6 @@
 ### Bug Fixes
 
 * Updated for latest game assets winter update ([4ba39dc](https://github.com/BigWaspBackup/SRL-B/commit/4ba39dcfb7971047352fda74aa836c8d64059b8d))
-
-
-
-## [8.5.21](https://github.com/BigWaspBackup/SRL-B/compare/v8.5.20...v8.5.21) (2026-12-14)
-
-
-### Bug Fixes
-
-* Improved NPC and Objects assets. ([146ec39](https://github.com/BigWaspBackup/SRL-B/commit/146ec39c3e7c507d61c41c8d1758654f28ce4bef))
 
 
 

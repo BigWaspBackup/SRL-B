@@ -1019,7 +1019,17 @@ begin
   end;
 
   if fails = 10 then
-    Self.DebugLn('Failed to advance path');
+  begin
+    if Length(Self._Path) > 0 then
+      Self.DebugLn(
+        'Failed to advance path from ' + ToStr(playerPoint) +
+        ' toward ' + ToStr(Self._Path[index]) +
+        ' dest ' + ToStr(Self._Path[High(Self._Path)]) +
+        ' (index ' + ToStr(index) + '/' + ToStr(High(Self._Path)) + ')'
+      )
+    else
+      Self.DebugLn('Failed to advance path from ' + ToStr(playerPoint));
+  end;
 end;
 
 
@@ -1395,7 +1405,17 @@ begin
   end;
 
   if fails = 10 then
-    Self.DebugLn('Failed to advance path');
+  begin
+    if Length(Self._Path) > 0 then
+      Self.DebugLn(
+        'Failed to advance path from ' + ToStr(playerPoint) +
+        ' toward ' + ToStr(Self._Path[index]) +
+        ' dest ' + ToStr(Self._Path[High(Self._Path)]) +
+        ' (index ' + ToStr(index) + '/' + ToStr(High(Self._Path)) + ')'
+      )
+    else
+      Self.DebugLn('Failed to advance path from ' + ToStr(playerPoint));
+  end;
 end;
 
 
@@ -1671,19 +1691,33 @@ function TRSWalkerV2.WebWalkEx(me: TPoint; destination: TPoint; waitUntilDistanc
           bmp.Free();
         end;
         if Pos('don''t connect', msg) > 0 then
+        begin
+          Self.DebugLn(
+            'Path don''t connect from ' + ToStr(me) +
+            ' to ' + ToStr(destination) + ': ' + msg
+          );
           SRLMapDebugPosition();
+        end;
         RaiseException(msg);
       end;
 
       if attempt = 0 then
       begin
-        Self.DebugLn('Path don''t connect - RandomRotate, wait 1s, retry');
+        Self.DebugLn(
+          'Path don''t connect from ' + ToStr(me) +
+          ' to ' + ToStr(destination) +
+          ' - RandomRotate, wait 1s, retry'
+        );
         Antiban.RandomRotate();
         Wait(1000);
       end
       else
       begin
-        Self.DebugLn('Path don''t connect - wait 2s, retry');
+        Self.DebugLn(
+          'Path don''t connect from ' + ToStr(me) +
+          ' to ' + ToStr(destination) +
+          ' - wait 2s, retry'
+        );
         Wait(2000);
       end;
 
